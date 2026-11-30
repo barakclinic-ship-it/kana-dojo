@@ -438,8 +438,8 @@ function List(s) {
     </div>
     <div class="list"></div>
     <div class="dock">
-      <button class="btn orange" data-a="smart">חזרה חכמה${weakItems(s).length ? ` · ${weakItems(s).length} לחיזוק` : ""}</button>
-      <button class="btn light" data-a="all">חזרה על הכל · ${learnedChars(s).length + learnedWords(s).length}</button>
+      <button class="btn orange" data-a="smart">${(n=>n ? `חזרה חכמה · ${Math.min(REVIEW_N,n)} מתוך ${n}` : "חזרה חכמה · אין מה לחזק")(weakItems(s).length)}</button>
+      <button class="btn light" data-a="all">${(n=>`חזרה אקראית · ${Math.min(REVIEW_N,n)} מתוך ${n}`)(questionPool(s).length)}</button>
     </div>
   </section>`);
   const list = el.querySelector(".list");
@@ -752,7 +752,16 @@ const WORDS = {
     {name:"צבעים", words:[["あか","aka","אדום"],["あお","ao","כחול"],["しろ","shiro","לבן"],["くろ","kuro","שחור"],["いろ","iro","צבע"]]},
     {name:"חושים וכיוונים", words:[["あじ","aji","טעם"],["おと","oto","צליל"],["こえ","koe","קול"],["なか","naka","בפנים"],["そと","soto","בחוץ"],["うえ","ue","למעלה"],["した","shita","למטה"]]},
     {name:"משפחה", words:[["ちち","chichi","אבא (שלי)"],["はは","haha","אמא (שלי)"],["あに","ani","אח גדול"],["あね","ane","אחות גדולה"],["おや","oya","הורה"],["おじ","oji","דוד"],["おば","oba","דודה"],["まご","mago","נכד"],["つま","tsuma","אישה (רעיה)"]]},
-    {name:"אנשים ועולם", words:[["ひと","hito","אדם"],["きみ","kimi","אתה (לא רשמי)"],["おに","oni","שד"],["くに","kuni","מדינה"],["ふね","fune","אונייה"]]}
+    {name:"אנשים ועולם", words:[["ひと","hito","אדם"],["きみ","kimi","אתה (לא רשמי)"],["おに","oni","שד"],["くに","kuni","מדינה"],["ふね","fune","אונייה"]]},
+    {name:"עוד מזון", words:[["なす","nasu","חציל"],["かぶ","kabu","לפת"],["ゆず","yuzu","יוזו (פרי הדר)"],["くり","kuri","ערמון"],["むぎ","mugi","חיטה / שעורה"]]},
+    {name:"ציפורים", words:[["わし","washi","נשר"],["たか","taka","נץ"],["はと","hato","יונה"],["つる","tsuru","עגור"]]},
+    {name:"חיות גדולות", words:[["ぶた","buta","חזיר"],["とら","tora","נמר"],["ぞう","zō","פיל"],["かば","kaba","היפופוטם"],["わに","wani","תנין"],["さめ","same","כריש"]]},
+    {name:"תפירה וכתיבה", words:[["ふで","fude","מכחול"],["すみ","sumi","דיו"],["いと","ito","חוט"],["はり","hari","מחט"],["ぬの","nuno","בד"],["ひも","himo","שרוך"]]},
+    {name:"כלים", words:[["ふた","futa","מכסה"],["いた","ita","קרש"],["くぎ","kugi","מסמר"],["かね","kane","כסף"],["つえ","tsue","מקל הליכה"],["おけ","oke","דלי עץ"]]},
+    {name:"מספרים", words:[["いち","ichi","אחת"],["さん","san","שלוש"],["よん","yon","ארבע"],["ろく","roku","שש"],["なな","nana","שבע"]]},
+    {name:"פעלים 1", words:[["みる","miru","לראות"],["ねる","neru","לישון"],["くる","kuru","לבוא"],["する","suru","לעשות"],["いる","iru","להימצא"],["でる","deru","לצאת"],["いく","iku","ללכת"]]},
+    {name:"פעלים 2", words:[["かう","kau","לקנות"],["いう","iu","לומר"],["あう","au","לפגוש"],["まつ","matsu","לחכות"],["よむ","yomu","לקרוא"],["のむ","nomu","לשתות"]]},
+    {name:"פעלים 3", words:[["かく","kaku","לכתוב"],["きく","kiku","לשמוע / לשאול"],["うる","uru","למכור"],["とる","toru","לקחת"],["なく","naku","לבכות"],["とぶ","tobu","לעוף"]]}
   ],
   k: [
     {name:"אוכל", words:[["パン","pan","לחם"],["ピザ","piza","פיצה"],["ハム","hamu","נקניק חזיר"],["ツナ","tsuna","טונה"],["ナン","nan","לחם נאן"],["パイ","pai","פאי"],["ヒレ","hire","פילה"]]},
@@ -765,7 +774,8 @@ const WORDS = {
     {name:"אנשים", words:[["パパ","papa","אבא"],["ママ","mama","אמא"],["ボス","bosu","בוס"],["プロ","puro","מקצוען"],["アマ","ama","חובבן"],["ペア","pea","זוג"],["ソロ","soro","סולו"]]},
     {name:"גוף ובריאות", words:[["ヨガ","yoga","יוגה"],["ヘア","hea","שיער"],["ケア","kea","טיפול"],["ハグ","hagu","חיבוק"],["ゲル","geru","ג'ל"],["ピル","piru","גלולה"]]},
     {name:"בחדשות", words:[["ミス","misu","טעות"],["デモ","demo","הפגנה"],["デマ","dema","שמועת שקר"],["テロ","tero","טרור"],["エゴ","ego","אגו"]]},
-    {name:"צילום ועוד", words:[["ネガ","nega","נגטיב"],["ポジ","poji","פוזיטיב"],["イブ","ibu","ערב חג"],["ギア","gia","הילוך"],["ゼミ","zemi","סמינר"]]}
+    {name:"צילום ועוד", words:[["ネガ","nega","נגטיב"],["ポジ","poji","פוזיטיב"],["イブ","ibu","ערב חג"],["ギア","gia","הילוך"],["ゼミ","zemi","סמינר"]]},
+    {name:"עוד מילים מאנגלית", words:[["ラマ","rama","לאמה"],["ログ","rogu","לוג (יומן)"],["ビス","bisu","בורג קטן"],["ニス","nisu","לכה"],["バイ","bai","ביי"],["ペイ","pei","תשלום"]]}
   ]
 };
 // progress from the earlier 12-word lessons
@@ -877,26 +887,29 @@ function startMix(s, i) {
   SES = {s, lesson:null, mix:i, chars, q:shuffle(q), pos:0, total:q.length, graded:0, right:0, review:true};
   next();
 }
-function startReview(s, smart) {
-  const chars = learnedChars(s), words = learnedWords(s);
-  if (!chars.length) { toast("עוד אין תווים שנלמדו כאן"); return; }
+const REVIEW_N = 20;
+function questionPool(s) {
+  const wr = S.set.write && s!=="s", q = [];
+  learnedChars(s).forEach(c=>{ q.push({t:"read",c},{t:"rev",c}); if (wr) q.push({t:"recall",c}); });
+  learnedWords(s).forEach(w=>q.push({t:"wread",c:w},{t:"wmean",c:w},{t:"wrev",c:w}));
+  return q;
+}
+function itemQuestion(s, c) {
   const wr = S.set.write && s!=="s";
-  const pick = a => a[Math.random()*a.length|0];
-  const q = [];
-  let items;
+  const types = WINFO[c] ? ["wread","wmean","wrev"] : ["read","rev"].concat(wr?["recall"]:[]);
+  return {t: types[Math.random()*types.length|0], c};
+}
+function startReview(s, smart) {
+  if (!learnedChars(s).length) { toast("עוד אין תווים שנלמדו כאן"); return; }
+  let q;
   if (smart) {
-    items = weakItems(s);
-    if (!items.length) { toast("אין כרגע מה לחזק. כל מה שלמדת עובר טוב"); return; }
-    items.forEach(c=>{
-      if (WINFO[c]) q.push({t:"wread",c},{t:"wmean",c},{t:"wrev",c});
-      else { q.push({t:"read",c},{t:"rev",c}); if (wr) q.push({t:"recall",c}); }
-    });
+    const weak = weakItems(s);
+    if (!weak.length) { toast("אין כרגע מה לחזק. כל מה שלמדת עובר טוב"); return; }
+    q = shuffle(weak.slice()).slice(0, REVIEW_N).map(c=>itemQuestion(s, c));
   } else {
-    items = chars.concat(words);
-    chars.forEach(c=>{ q.push({t:pick(["read","rev"]), c}); if (wr) q.push({t:"recall", c}); });
-    words.forEach(w=>q.push({t:pick(["wread","wmean","wrev"]), c:w}));
+    q = shuffle(questionPool(s)).slice(0, REVIEW_N);
   }
-  SES = {s, lesson:null, chars:items, q:shuffle(q), pos:0, total:q.length, graded:0, right:0, review:true};
+  SES = {s, lesson:null, chars:[...new Set(q.map(x=>x.c))], q, pos:0, total:q.length, graded:0, right:0, review:true};
   next();
 }
 function next() {
