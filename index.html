@@ -119,6 +119,17 @@ button:focus-visible{outline:3px solid var(--blue-soft);outline-offset:3px}
 
 /* session */
 .prompt{color:var(--muted);font-size:21px;padding-block:14px 0;margin:0;font-weight:400}
+.screen.sec{--sec:var(--blue);--sec-bg:rgba(90,169,230,.13);--sec-line:rgba(90,169,230,.5)}
+.screen.sec-k{--sec:var(--orange);--sec-bg:rgba(245,166,35,.13);--sec-line:rgba(245,166,35,.55)}
+.screen.sec-w{--sec:var(--green);--sec-bg:rgba(51,194,122,.12);--sec-line:rgba(51,194,122,.5)}
+.screen.sec-x{--sec:#9b7cf0;--sec-bg:rgba(155,124,240,.13);--sec-line:rgba(155,124,240,.5)}
+.screen.sec-s{--sec:#e05a4f;--sec-bg:rgba(224,90,79,.14);--sec-line:rgba(224,90,79,.55)}
+.qcard{flex:1;display:flex;flex-direction:column;min-height:0;background:var(--sec-bg);border:2px solid var(--sec-line);border-radius:22px;padding:10px 12px 14px;margin-block:4px 10px}
+.qcard .prompt{padding-block:6px 0}
+.sec-tag{align-self:flex-start;font-size:12.5px;color:#fff;background:var(--sec);padding:4px 12px;border-radius:99px;letter-spacing:.02em;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.screen.sec-k .sec-tag{color:#2a1c05}
+.screen.sec .progress i{background:var(--sec)}
+.screen.sec .opt{border-color:var(--sec-line)}
 .stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;min-height:0}
 .glyph{width:min(46vw,190px);aspect-ratio:1;max-width:100%}
 .big-roma{font-size:64px;line-height:1;color:var(--fg);font-weight:400}
@@ -438,8 +449,8 @@ function List(s) {
     </div>
     <div class="list"></div>
     <div class="dock">
-      <button class="btn orange" data-a="smart">${(n=>n ? `חזרה חכמה · ${Math.min(REVIEW_N,n)} מתוך ${n}` : "חזרה חכמה · אין מה לחזק")(weakItems(s).length)}</button>
-      <button class="btn light" data-a="all">${(n=>`חזרה אקראית · ${Math.min(REVIEW_N,n)} מתוך ${n}`)(questionPool(s).length)}</button>
+      <button class="btn orange" data-a="smart">${(n=>n ? `חזרה חכמה · ${Math.min(REVIEW_N,n)} מתוך ${n}` : "חזרה חכמה · אין מה לחזק")(allWeak().length)}</button>
+      <button class="btn light" data-a="all">${(n=>`חזרה אקראית · ${Math.min(REVIEW_N,n)} מתוך ${n}`)(allQuestions().length)}</button>
     </div>
   </section>`);
   const list = el.querySelector(".list");
@@ -888,26 +899,32 @@ function startMix(s, i) {
   next();
 }
 const REVIEW_N = 20;
+const SCRIPTS = ["h","k","s"];
+const scriptOf = c => WCAT[c]?.[0] || SCRIPT_OF[c];
 function questionPool(s) {
   const wr = S.set.write && s!=="s", q = [];
   learnedChars(s).forEach(c=>{ q.push({t:"read",c},{t:"rev",c}); if (wr) q.push({t:"recall",c}); });
   learnedWords(s).forEach(w=>q.push({t:"wread",c:w},{t:"wmean",c:w},{t:"wrev",c:w}));
   return q;
 }
-function itemQuestion(s, c) {
-  const wr = S.set.write && s!=="s";
+const allQuestions = () => SCRIPTS.flatMap(questionPool);
+const allWeak = () => SCRIPTS.flatMap(weakItems);
+function itemQuestion(c) {
+  const s = scriptOf(c), wr = S.set.write && s!=="s";
   const types = WINFO[c] ? ["wread","wmean","wrev"] : ["read","rev"].concat(wr?["recall"]:[]);
   return {t: types[Math.random()*types.length|0], c};
 }
+// reviews draw from every section the learner has started: hiragana, katakana and signs together
 function startReview(s, smart) {
-  if (!learnedChars(s).length) { toast("עוד אין תווים שנלמדו כאן"); return; }
   let q;
   if (smart) {
-    const weak = weakItems(s);
+    const weak = allWeak();
     if (!weak.length) { toast("אין כרגע מה לחזק. כל מה שלמדת עובר טוב"); return; }
-    q = shuffle(weak.slice()).slice(0, REVIEW_N).map(c=>itemQuestion(s, c));
+    q = shuffle(weak.slice()).slice(0, REVIEW_N).map(itemQuestion);
   } else {
-    q = shuffle(questionPool(s)).slice(0, REVIEW_N);
+    const pool = allQuestions();
+    if (!pool.length) { toast("עוד אין שיעורים שהושלמו"); return; }
+    q = shuffle(pool).slice(0, REVIEW_N);
   }
   SES = {s, lesson:null, chars:[...new Set(q.map(x=>x.c))], q, pos:0, total:q.length, graded:0, right:0, review:true};
   next();
@@ -922,16 +939,31 @@ function result(it, ok){
   if (!it.again) { SES.graded++; if (ok) SES.right++; grade(it.c, ok); }
   if (!ok) requeue(it);
 }
+function itemSection(it) {
+  const c = it && it.c;
+  const s = (c && (WCAT[c]?.[0] || SCRIPT_OF[c])) || SES.s;
+  let label = NAME[s];
+  if (c && WCAT[c]) label += " · צמדים · " + WORDS[s][WCAT[c][1]].name;
+  else if (SES.shape != null || it?.t==="cmp") label += " · צורות דומות";
+  else if (SES.sim || it?.t==="rule") label += " · דקוטן והנדקוטן";
+  else if (s==="s") label = "שלטים ביפן";
+  const cls = c && WCAT[c] ? "w" : (SES.shape != null || SES.sim || it?.t==="cmp" || it?.t==="rule") ? "x" : s;
+  return {s, label, cls};
+}
 function sessionShell(prompt) {
-  const el = h(`<section class="screen">
+  const sec = itemSection(SES.q[SES.pos-1]);
+  const el = h(`<section class="screen sec sec-${sec.cls}">
     <div class="bar">
       <button class="icon-btn" data-a="x" aria-label="יציאה">${ICON.x}</button>
       <div class="progress" aria-hidden="true"><i></i></div>
       ${sndBtn()}
       <button class="icon-btn" data-a="set" aria-label="הגדרות">${ICON.gear}</button>
     </div>
-    <p class="prompt">${prompt}</p>
-    <div class="stage"></div>
+    <div class="qcard">
+      <span class="sec-tag">${sec.label}</span>
+      <p class="prompt">${prompt}</p>
+      <div class="stage"></div>
+    </div>
   </section>`);
   const done = Math.max(0, SES.pos-1);
   requestAnimationFrame(()=>{ el.querySelector(".progress i").style.width = Math.max(4, done/SES.total*100)+"%"; });
