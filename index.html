@@ -95,6 +95,8 @@ button:focus-visible{outline:3px solid var(--blue-soft);outline-offset:3px}
 .wr-actions{grid-template-columns:1fr 1fr}
 .wr-actions .btn{height:52px;font-size:17px}
 .wr-actions .btn:only-child{grid-column:1/-1}
+.upd{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:50;display:flex;align-items:center;gap:12px;background:var(--fg);color:var(--bg);padding:8px 8px 8px 16px;border-radius:99px;box-shadow:0 8px 24px rgba(0,0,0,.35);font-size:15px;white-space:nowrap;direction:rtl}
+.upd button{background:var(--blue);color:#fff;border-radius:99px;padding:8px 16px;font-size:15px}
 .opts.n4{grid-template-columns:1fr 1fr}
 .row.sim .badge{background:var(--surface-2);box-shadow:none;border:2px solid var(--orange);font-size:28px;letter-spacing:-.04em}
 .row.sim.learned .badge{border-color:var(--green)}
@@ -1206,6 +1208,29 @@ function Done() {
 Home();
 </script>
 
-<script>if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}</script>
+<script>
+const APP_VERSION = "2026-12-01.2";
+if ("serviceWorker" in navigator) {
+  addEventListener("load", ()=>navigator.serviceWorker.register("sw.js", {updateViaCache:"none"}).then(r=>{ r.update().catch(()=>{}); }).catch(()=>{}));
+}
+// look for a newer version whenever the app is opened or brought back to the front
+async function checkUpdate() {
+  try {
+    const t = await fetch("index.html?v=" + Date.now(), {cache:"no-store"}).then(r=>r.ok ? r.text() : "");
+    const m = t.match(/APP_VERSION = "([^"]+)"/);
+    if (!m || m[1] === APP_VERSION || document.getElementById("upd")) return;
+    const b = document.createElement("div");
+    b.id = "upd"; b.className = "upd";
+    b.innerHTML = '<span>יש גרסה חדשה של האפליקציה</span><button type="button">עדכון</button>';
+    b.querySelector("button").onclick = async ()=>{
+      try { const rs = await navigator.serviceWorker?.getRegistrations(); await Promise.all((rs||[]).map(r=>r.update())); } catch(e){}
+      location.reload();
+    };
+    document.body.appendChild(b);
+  } catch(e) {}
+}
+addEventListener("load", ()=>setTimeout(checkUpdate, 1500));
+document.addEventListener("visibilitychange", ()=>{ if (document.visibilityState === "visible") checkUpdate(); });
+</script>
 </body>
 </html>
