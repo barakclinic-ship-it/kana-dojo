@@ -92,6 +92,9 @@ button:focus-visible{outline:3px solid var(--blue-soft);outline-offset:3px}
 .cmp:has(.cmp-c:nth-child(3)) .cmp-c{width:min(27vw,110px)}
 .cmp:has(.cmp-c:nth-child(4)) .cmp-c{width:min(40vw,120px)}
 .cmp-hint{margin:6px 0 0;color:var(--fg);text-align:center;line-height:1.6;font-size:16px;max-width:34ch;text-wrap:balance}
+.wr-actions{grid-template-columns:1fr 1fr}
+.wr-actions .btn{height:52px;font-size:17px}
+.wr-actions .btn:only-child{grid-column:1/-1}
 .opts.n4{grid-template-columns:1fr 1fr}
 .row.sim .badge{background:var(--surface-2);box-shadow:none;border:2px solid var(--orange);font-size:28px;letter-spacing:-.04em}
 .row.sim.learned .badge{border-color:var(--green)}
@@ -128,6 +131,16 @@ button:focus-visible{outline:3px solid var(--blue-soft);outline-offset:3px}
 .qcard .prompt{padding-block:6px 0}
 .sec-tag{align-self:flex-start;font-size:12.5px;color:#fff;background:var(--sec);padding:4px 12px;border-radius:99px;letter-spacing:.02em;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .screen.sec-k .sec-tag{color:#2a1c05}
+.list-screen .dock [data-a="smart"]{background:var(--sec)}
+.list-screen.sec-k .dock [data-a="smart"]{color:#2a1c05}
+.list-screen .dock [data-a="all"]{background:var(--sec-bg);border:2px solid var(--sec-line);color:var(--fg)}
+.list-screen .bar h1{color:var(--sec)}
+.screen.done .score{color:var(--sec)}
+.screen.done .btn.blue{background:var(--sec)}
+.screen.done.sec-k .btn.blue{color:#2a1c05}
+.list-screen .row.mix .badge,.list-screen .row.shape .badge,.list-screen .row.sim .badge,.list-screen .row.words .badge{border-color:var(--sec)}
+.list-screen .row.mix.learned .badge,.list-screen .row.shape.learned .badge,.list-screen .row.sim.learned .badge,.list-screen .row.words.learned .badge{border-color:var(--green)}
+.list-screen .row.locked .badge{border-color:var(--guide)}
 .screen.sec .progress i{background:var(--sec)}
 .screen.sec .opt{border-color:var(--sec-line)}
 .stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;min-height:0}
@@ -439,7 +452,7 @@ function Home() {
 }
 
 function List(s) {
-  const el = h(`<section class="screen">
+  const el = h(`<section class="screen sec sec-${s} list-screen">
     <div class="bar">
       <button class="icon-btn" data-a="home" aria-label="חזרה">${ICON.back}</button>
       <h1>${NAME[s]}</h1>
@@ -449,8 +462,8 @@ function List(s) {
     </div>
     <div class="list"></div>
     <div class="dock">
-      <button class="btn orange" data-a="smart">${(n=>n ? `חזרה חכמה · ${Math.min(REVIEW_N,n)} מתוך ${n}` : "חזרה חכמה · אין מה לחזק")(allWeak().length)}</button>
-      <button class="btn light" data-a="all">${(n=>`חזרה אקראית · ${Math.min(REVIEW_N,n)} מתוך ${n}`)(allQuestions().length)}</button>
+      <button class="btn orange" data-a="smart">${(n=>n ? `חזרה חכמה · ${Math.min(REVIEW_N,n)} מתוך ${n}` : "חזרה חכמה · אין מה לחזק")(weakItems(s).length)}</button>
+      <button class="btn light" data-a="all">${(n=>`חזרה אקראית · ${Math.min(REVIEW_N,n)} מתוך ${n}`)(questionPool(s).length)}</button>
     </div>
   </section>`);
   const list = el.querySelector(".list");
@@ -859,7 +872,7 @@ function WQuiz(it) {
       b.classList.add(ok?"right":"wrong");
       if (!ok) [...box.children][opts.indexOf(it.c)].classList.add("right");
       speak(it.c); result(it, ok);
-      setTimeout(next, ok ? 750 : 1700);
+      later(ok ? 750 : 1700);
     };
     box.appendChild(b);
   });
@@ -868,7 +881,7 @@ function WQuiz(it) {
 }
 function WordDone(pct) {
   const s = SES.s, n = SES.words, nx = n+1 < WORDS[s].length && isWordOpen(s, n+1);
-  const el = h(`<section class="screen done">
+  const el = h(`<section class="screen done sec sec-${SES.s}">
     <div class="stage">
       <h2>צמדים ${n+1} הושלם</h2>
       <div class="score">${pct}%</div>
@@ -914,15 +927,15 @@ function itemQuestion(c) {
   const types = WINFO[c] ? ["wread","wmean","wrev"] : ["read","rev"].concat(wr?["recall"]:[]);
   return {t: types[Math.random()*types.length|0], c};
 }
-// reviews draw from every section the learner has started: hiragana, katakana and signs together
+// reviews stay inside one section: hiragana, katakana or signs, from completed lessons only
 function startReview(s, smart) {
   let q;
   if (smart) {
-    const weak = allWeak();
+    const weak = weakItems(s);
     if (!weak.length) { toast("אין כרגע מה לחזק. כל מה שלמדת עובר טוב"); return; }
     q = shuffle(weak.slice()).slice(0, REVIEW_N).map(itemQuestion);
   } else {
-    const pool = allQuestions();
+    const pool = questionPool(s);
     if (!pool.length) { toast("עוד אין שיעורים שהושלמו"); return; }
     q = shuffle(pool).slice(0, REVIEW_N);
   }
@@ -932,6 +945,11 @@ function startReview(s, smart) {
 function next() {
   if (SES.pos >= SES.q.length) return Done();
   const it = SES.q[SES.pos++];
+  try { runItem(it); } catch (e) { console.error(e); next(); }
+}
+// advance after a delay, but only if the learner is still on the same screen
+function later(ms) { const ses = SES, el = current; setTimeout(()=>{ if (SES === ses && current === el) next(); }, ms); }
+function runItem(it) {
   ({intro:Intro, trace:Write, recall:Write, read:Read, rev:Read, rule:Rule, cmp:Cmp, wintro:WIntro, wread:WQuiz, wmean:WQuiz, wrev:WQuiz})[it.t](it);
 }
 function requeue(it){ SES.q.push({...it, again:true}); SES.total++; }
@@ -947,7 +965,7 @@ function itemSection(it) {
   else if (SES.shape != null || it?.t==="cmp") label += " · צורות דומות";
   else if (SES.sim || it?.t==="rule") label += " · דקוטן והנדקוטן";
   else if (s==="s") label = "שלטים ביפן";
-  const cls = c && WCAT[c] ? "w" : (SES.shape != null || SES.sim || it?.t==="cmp" || it?.t==="rule") ? "x" : s;
+  const cls = s;
   return {s, label, cls};
 }
 function sessionShell(prompt) {
@@ -992,7 +1010,7 @@ function Read(it) {
   st.innerHTML = isS ? (rev ? `<div class="big-he">${WORD[it.c].he}</div>` : signHTML(it.c)) : (rev ? `<div class="big-roma roma">${ROMA[it.c]}</div>` : glyphSVG(it.c));
   // distractors: same script, prefer lesson/learned chars, unique romaji
   const s = SCRIPT_OF[it.c];
-  const near = new Set([...(SES.chars||[]), ...learnedChars(s)]);
+  const near = new Set([...(SES.chars||[]), ...learnedChars(s)].filter(c=>SCRIPT_OF[c]===s));
   let pool = shuffle([...near].filter(c=>c!==it.c && !sameAnswer(c,it.c)));
   const all = shuffle(ROWS[s].flat().filter(c=>c!==it.c && !sameAnswer(c,it.c)));
   let opts = [it.c];
@@ -1011,7 +1029,7 @@ function Read(it) {
       b.classList.add(ok?"right":"wrong");
       if (!ok) [...box.children][opts.indexOf(it.c)].classList.add("right");
       speak(it.c); result(it, ok);
-      setTimeout(next, ok ? 650 : 1500);
+      later(ok ? 650 : 1500);
     };
     box.appendChild(b);
   });
@@ -1024,7 +1042,7 @@ function Write(it) {
   const el = sessionShell(trace ? "כתבו את התו לפי הסדר" : "איך כותבים את...");
   const st = el.querySelector(".stage");
   st.innerHTML = `<div class="${trace?"small-roma":"big-roma"} roma">${ROMA[it.c]}</div><div class="pad"></div><div class="feedback" aria-live="polite"></div><button class="play" aria-label="השמעה">${ICON.play}</button>`;
-  const actions = h(`<div class="actions">${trace?"":`<button class="btn orange" data-a="hint">רמז</button>`}</div>`);
+  const actions = h(`<div class="actions wr-actions">${trace?"":`<button class="btn orange" data-a="hint">רמז</button>`}<button class="btn ghost" data-a="skip">${trace?"דלג":"לא יודע, דלג"}</button></div>`);
   el.appendChild(actions);
   const fb = st.querySelector(".feedback");
   const pad = new Pad(st.querySelector(".pad"), it.c, trace, (mistakes, hinted)=>{
@@ -1033,11 +1051,13 @@ function Write(it) {
     fb.textContent = ok ? "מעולה" : "נחזור על זה שוב בהמשך";
     speak(it.c);
     if (!trace) result(it, ok);
-    setTimeout(next, ok ? 750 : 1300);
+    later(ok ? 750 : 1300);
   }, (msg, good)=>{ fb.className = "feedback " + (good?"good":"bad"); fb.textContent = msg; });
   st.querySelector(".play").onclick = ()=>speak(it.c);
   const hb = actions.querySelector('[data-a="hint"]');
   if (hb) hb.onclick = ()=>pad.hint();
+  let left = false;
+  actions.querySelector('[data-a="skip"]').onclick = ()=>{ if (left || pad.k >= pad.d.length) return; left = true; if (!trace) result(it, false); next(); };
   show(el);
   pad.init();
 }
@@ -1137,7 +1157,7 @@ class Pad {
 
 function ShapeDone(pct) {
   const s = SES.s, n = SES.shape, nx = n+1 < SHAPES[s].length && isShapeOpen(s, n+1);
-  const el = h(`<section class="screen done">
+  const el = h(`<section class="screen done sec sec-${SES.s}">
     <div class="stage">
       <h2>צורות דומות ${n+1} הושלם</h2>
       <div class="score">${pct}%</div>
@@ -1166,7 +1186,7 @@ function Done() {
   const goMix = SES.lesson !== null && hasMix(SES.lesson);
   const goSim = SES.lesson === SIM_AFTER && SES.s !== "s";
   const hasNext = from !== null && (goMix || goSim || from < ROWS[SES.s].length-1);
-  const el = h(`<section class="screen done">
+  const el = h(`<section class="screen done sec sec-${SES.s}">
     <div class="stage">
       <h2>${SES.sim ? "שיעור הדומים הושלם" : SES.mix != null ? "החזרה המעורבת הושלמה" : SES.review ? "החזרה הושלמה" : `שיעור ${SES.lesson+1} הושלם`}</h2>
       <div class="score">${pct}%</div>
