@@ -416,10 +416,21 @@ async function doShare(){
 /* ---------- SRS ---------- */
 const isWeak = c => { const r = S.srs[c]; return !!r && r.b < 2 && (r.w > 0 || (r.w === undefined && r.b === 0)); };
 const weakItems = s => learnedChars(s).concat(Object.keys(WCAT).filter(w=>WCAT[w][0]===s && S.srs[w])).filter(isWeak);
+// everything the learner has met in this section: learned characters, words from finished categories, and any word already answered
+const knownItems = s => [...new Set(learnedChars(s).concat(learnedWords(s), Object.keys(WCAT).filter(w=>WCAT[w][0]===s && S.srs[w])))];
+// lower = known less well: share of right answers (smoothed), then a fresh mistake streak, then more total mistakes
+function weakness(c) {
+  const r = S.srs[c];
+  if (!r) return [0.5, 1, 0];
+  const w = r.w || 0, ok = r.c ?? r.b;
+  return [(ok + 1) / (ok + w + 2), r.b, -w];
+}
+const byWeakness = (a, b) => { const x = weakness(a), y = weakness(b); return x[0]-y[0] || x[1]-y[1] || x[2]-y[2]; };
+const weakest = (s, n) => shuffle(knownItems(s)).sort(byWeakness).slice(0, n);
 function grade(c, ok) {
   const r = S.srs[c] || {b:0, d:0};
   r.b = ok ? Math.min(r.b+1, INTERVALS.length-1) : 0;
-  if (!ok) r.w = (r.w||0) + 1;
+  if (!ok) r.w = (r.w||0) + 1; else r.c = (r.c ?? Math.max(0, r.b - 1)) + 1;
   r.d = Date.now() + INTERVALS[r.b];
   S.srs[c] = r; save();
 }
@@ -464,7 +475,7 @@ function List(s) {
     </div>
     <div class="list"></div>
     <div class="dock">
-      <button class="btn orange" data-a="smart">${(n=>n ? `חזרה חכמה · ${Math.min(REVIEW_N,n)} מתוך ${n}` : "חזרה חכמה · אין מה לחזק")(weakItems(s).length)}</button>
+      <button class="btn orange" data-a="smart">${(n=>n ? `חזרה חכמה · ${Math.min(REVIEW_N,n)} החלשים מתוך ${n}` : "חזרה חכמה")(knownItems(s).length)}</button>
       <button class="btn light" data-a="all">${(n=>`חזרה אקראית · ${Math.min(REVIEW_N,n)} מתוך ${n}`)(questionPool(s).length)}</button>
     </div>
   </section>`);
@@ -933,9 +944,9 @@ function itemQuestion(c) {
 function startReview(s, smart) {
   let q;
   if (smart) {
-    const weak = weakItems(s);
-    if (!weak.length) { toast("אין כרגע מה לחזק. כל מה שלמדת עובר טוב"); return; }
-    q = shuffle(weak.slice()).slice(0, REVIEW_N).map(itemQuestion);
+    const weak = weakest(s, REVIEW_N);
+    if (!weak.length) { toast("עוד אין תווים שנלמדו כאן"); return; }
+    q = shuffle(weak).map(itemQuestion);
   } else {
     const pool = questionPool(s);
     if (!pool.length) { toast("עוד אין שיעורים שהושלמו"); return; }
@@ -1209,7 +1220,7 @@ Home();
 </script>
 
 <script>
-const APP_VERSION = "2026-12-01.2";
+const APP_VERSION = "2026-12-04.1";
 if ("serviceWorker" in navigator) {
   addEventListener("load", ()=>navigator.serviceWorker.register("sw.js", {updateViaCache:"none"}).then(r=>{ r.update().catch(()=>{}); }).catch(()=>{}));
 }
