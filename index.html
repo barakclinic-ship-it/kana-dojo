@@ -527,18 +527,20 @@ function List(s) {
       list.appendChild(r);
     });
   }
-  if (WORDS[s]) {
-    list.appendChild(h(`<div class="sec-h">צמדים · מילים אמיתיות</div>`));
-    WORDS[s].forEach((L,n)=>{
+  if (WORDS[s]) [1,2,3].forEach(k=>{
+    const group = WORDS[s].map((L,n)=>[L,n]).filter(([L])=>wlen(L)===k);
+    if (!group.length) return;
+    list.appendChild(h(`<div class="sec-h">${WLEN_HEAD[k]}</div>`));
+    group.forEach(([L,n])=>{
       const done = !!S.learned[wordId(s,n)], so = isWordOpen(s,n);
       const r = h(`<button class="row ${s} words ${done?"learned":so?"ready":"locked"}">
         <span class="badge kana">${L.words[0][0]}</span>
-        <span class="meta"><b>צמדים ${n+1} · ${L.name}</b><span class="chars kana">${L.words.slice(0,5).map(x=>x[0]).join(" · ")}${L.words.length>5?" …":""}</span><em>${done?"נלמד":so?"מוכן ללמידה!":"נפתח כשכל האותיות במילים נלמדו"}</em></span>
+        <span class="meta"><b>${wordLabel(s,n)}</b><span class="chars kana">${L.words.slice(0,5).map(x=>x[0]).join(" · ")}${L.words.length>5?" …":""}</span><em>${done?"נלמד":so?"מוכן ללמידה!":"נפתח כשכל האותיות במילים נלמדו"}</em></span>
       </button>`);
       r.onclick = () => so ? startWords(s,n) : toast("השיעור נפתח אחרי שלומדים את כל האותיות שבמילים");
       list.appendChild(r);
     });
-  }
+  });
   el.querySelector('[data-a="home"]').onclick = Home;
   el.querySelector('[data-a="chart"]').onclick = ()=> s==="s" ? show(Chart(s)) : Table(s, ()=>List(s));
   el.querySelector('[data-a="set"]').onclick = ()=>Settings(()=>show(List(s)));
@@ -803,7 +805,25 @@ const WORDS = {
     {name:"מספרים", words:[["いち","ichi","אחת"],["さん","san","שלוש"],["よん","yon","ארבע"],["ろく","roku","שש"],["なな","nana","שבע"]]},
     {name:"פעלים 1", words:[["みる","miru","לראות"],["ねる","neru","לישון"],["くる","kuru","לבוא"],["する","suru","לעשות"],["いる","iru","להימצא"],["でる","deru","לצאת"],["いく","iku","ללכת"]]},
     {name:"פעלים 2", words:[["かう","kau","לקנות"],["いう","iu","לומר"],["あう","au","לפגוש"],["まつ","matsu","לחכות"],["よむ","yomu","לקרוא"],["のむ","nomu","לשתות"]]},
-    {name:"פעלים 3", words:[["かく","kaku","לכתוב"],["きく","kiku","לשמוע / לשאול"],["うる","uru","למכור"],["とる","toru","לקחת"],["なく","naku","לבכות"],["とぶ","tobu","לעוף"]]}
+    {name:"פעלים 3", words:[["かく","kaku","לכתוב"],["きく","kiku","לשמוע / לשאול"],["うる","uru","למכור"],["とる","toru","לקחת"],["なく","naku","לבכות"],["とぶ","tobu","לעוף"]]},
+    {name:"גוף", words:[["て","te","יד"],["め","me","עין"],["は","ha","שן"],["ち","chi","דם"],["せ","se","גב"]]},
+    {name:"טבע", words:[["き","ki","עץ"],["ひ","hi","אש"],["た","ta","שדה אורז"],["ね","ne","שורש"],["か","ka","יתוש"]]},
+    {name:"בבית", words:[["と","to","דלת"],["え","e","ציור"],["ゆ","yu","מים חמים"],["す","su","חומץ"],["こ","ko","ילד"]]},
+    {name:"מספרים", words:[["に","ni","שתיים"],["し","shi","ארבע"],["ご","go","חמש"],["く","ku","תשע"]]},
+    {name:"מיליות", words:[["を","o (wo)","מילית מושא"],["へ","e (he)","אל (כיוון)"],["の","no","של"],["も","mo","גם"],["や","ya","ו... (ועוד)"]]},
+    {name:"מילים שימושיות 2", words:[["どう","dō","איך"],["いい","ii","טוב"],["ある","aru","יש (לחפץ)"],["この","kono","הזה"],["その","sono","ההוא (לידך)"],["あの","ano","ההוא (רחוק)"]]},
+    {name:"אוכל 2", words:[["にく","niku","בשר"],["こな","kona","קמח"],["たれ","tare","רוטב"],["うり","uri","דלעת / מלון"],["たけ","take","במבוק"]]},
+    {name:"מושגים", words:[["ゆめ","yume","חלום"],["とき","toki","זמן / כאשר"],["ひま","hima","זמן פנוי"],["いき","iki","נשימה"],["こい","koi","אהבה / קרפיון"],["うそ","uso","שקר"],["なぞ","nazo","חידה"]]},
+    {name:"אוכל", words:[["さかな","sakana","דג"],["たまご","tamago","ביצה"],["ごはん","gohan","אורז / ארוחה"],["みかん","mikan","קלמנטינה"],["りんご","ringo","תפוח"],["いちご","ichigo","תות"],["すいか","suika","אבטיח"],["うどん","udon","אודון"]]},
+    {name:"חיות", words:[["ねずみ","nezumi","עכבר"],["うさぎ","usagi","ארנב"],["きつね","kitsune","שועל"],["たぬき","tanuki","טנוקי"],["からす","karasu","עורב"],["かえる","kaeru","צפרדע"],["ひつじ","hitsuji","כבשה"],["くじら","kujira","לווייתן"]]},
+    {name:"גוף", words:[["あたま","atama","ראש"],["からだ","karada","גוף"],["おなか","onaka","בטן"],["せなか","senaka","גב"],["かかと","kakato","עקב"],["ひたい","hitai","מצח"],["まぶた","mabuta","עפעף"]]},
+    {name:"בבית", words:[["つくえ","tsukue","שולחן כתיבה"],["まくら","makura","כרית"],["ふとん","futon","פוטון"],["かがみ","kagami","מראה"],["はさみ","hasami","מספריים"],["とけい","tokei","שעון"],["でんわ","denwa","טלפון"],["かばん","kaban","תיק"]]},
+    {name:"בעיר", words:[["くるま","kuruma","מכונית"],["みなと","minato","נמל"],["えいが","eiga","סרט"],["さいふ","saifu","ארנק"],["おかね","okane","כסף"],["やおや","yaoya","ירקן"]]},
+    {name:"טבע", words:[["さくら","sakura","פריחת דובדבן"],["もみじ","momiji","עלי שלכת / אדר"],["あらし","arashi","סערה"],["くうき","kūki","אוויר"],["ゆうひ","yūhi","שקיעה"],["はやし","hayashi","חורשה"],["ほのお","honō","להבה"],["いずみ","izumi","מעיין"]]},
+    {name:"אנשים", words:[["かぞく","kazoku","משפחה"],["こども","kodomo","ילד"],["おとこ","otoko","גבר"],["おんな","onna","אישה"],["あなた","anata","אתה / את"],["わたし","watashi","אני"],["みんな","minna","כולם"]]},
+    {name:"זמן", words:[["きのう","kinō","אתמול"],["あした","ashita","מחר"],["ことし","kotoshi","השנה"],["よなか","yonaka","חצות"],["ゆうべ","yūbe","אמש"],["いつも","itsumo","תמיד"]]},
+    {name:"צבעים", words:[["あかい","akai","אדום"],["あおい","aoi","כחול"],["しろい","shiroi","לבן"],["くろい","kuroi","שחור"]]},
+    {name:"תארים", words:[["たかい","takai","גבוה / יקר"],["やすい","yasui","זול"],["ながい","nagai","ארוך"],["さむい","samui","קר"],["あつい","atsui","חם"],["おもい","omoi","כבד"]]}
   ],
   k: [
     {name:"אוכל", words:[["パン","pan","לחם"],["ピザ","piza","פיצה"],["ハム","hamu","נקניק חזיר"],["ツナ","tsuna","טונה"],["ナン","nan","לחם נאן"],["パイ","pai","פאי"],["ヒレ","hire","פילה"]]},
@@ -817,12 +837,27 @@ const WORDS = {
     {name:"גוף ובריאות", words:[["ヨガ","yoga","יוגה"],["ヘア","hea","שיער"],["ケア","kea","טיפול"],["ハグ","hagu","חיבוק"],["ゲル","geru","ג'ל"],["ピル","piru","גלולה"]]},
     {name:"בחדשות", words:[["ミス","misu","טעות"],["デモ","demo","הפגנה"],["デマ","dema","שמועת שקר"],["テロ","tero","טרור"],["エゴ","ego","אגו"]]},
     {name:"צילום ועוד", words:[["ネガ","nega","נגטיב"],["ポジ","poji","פוזיטיב"],["イブ","ibu","ערב חג"],["ギア","gia","הילוך"],["ゼミ","zemi","סמינר"]]},
-    {name:"עוד מילים מאנגלית", words:[["ラマ","rama","לאמה"],["ログ","rogu","לוג (יומן)"],["ビス","bisu","בורג קטן"],["ニス","nisu","לכה"],["バイ","bai","ביי"],["ペイ","pei","תשלום"]]}
+    {name:"עוד מילים מאנגלית", words:[["ラマ","rama","לאמה"],["ログ","rogu","לוג (יומן)"],["ビス","bisu","בורג קטן"],["ニス","nisu","לכה"],["バイ","bai","ביי"],["ペイ","pei","תשלום"]]},
+    {name:"פירות וירקות", words:[["バナナ","banana","בננה"],["トマト","tomato","עגבנייה"],["メロン","meron","מלון"],["レモン","remon","לימון"]]},
+    {name:"אוכל ושתייה", words:[["パスタ","pasuta","פסטה"],["サラダ","sarada","סלט"],["ワイン","wain","יין"],["ミルク","miruku","חלב"],["アイス","aisu","גלידה"]]},
+    {name:"חפצים", words:[["カメラ","kamera","מצלמה"],["テレビ","terebi","טלוויזיה"],["ラジオ","rajio","רדיו"],["ピアノ","piano","פסנתר"],["ナイフ","naifu","סכין"],["タオル","taoru","מגבת"],["ズボン","zubon","מכנסיים"]]},
+    {name:"חיות", words:[["コアラ","koara","קואלה"],["パンダ","panda","פנדה"],["ゴリラ","gorira","גורילה"],["キリン","kirin","ג'ירפה"],["ラクダ","rakuda","גמל"]]},
+    {name:"מדינות", words:[["ドイツ","doitsu","גרמניה"],["インド","indo","הודו"],["トルコ","toruko","טורקיה"],["ロシア","roshia","רוסיה"],["カナダ","kanada","קנדה"]]},
+    {name:"ערים", words:[["ハワイ","hawai","הוואי"],["ソウル","souru","סיאול"],["ミラノ","mirano","מילאנו"],["ドバイ","dobai","דובאי"],["ナポリ","napori","נאפולי"]]},
+    {name:"בעיר ובפנאי", words:[["ホテル","hoteru","מלון"],["トイレ","toire","שירותים"],["ドラマ","dorama","דרמה"],["アニメ","anime","אנימה"],["マンガ","manga","מנגה"],["テニス","tenisu","טניס"],["ゴルフ","gorufu","גולף"],["ダンス","dansu","ריקוד"]]}
   ]
 };
+// a one-letter word (e.g. か "mosquito") must not share its key with the letter か itself,
+// so its key carries an invisible marker
+const WMARK = "\u200B";
+for (const s in WORDS) WORDS[s].forEach(L=>L.words.forEach(x=>{ if ([...x[0]].length === 1) x[0] += WMARK; }));
 // progress from the earlier 12-word lessons
 const OLD_WORD_LESSONS = {"h": [["やま", "うみ", "かわ", "そら", "あめ", "ゆき", "ほし", "つき", "はな", "もり", "くも", "かぜ"], ["すし", "そば", "いか", "たこ", "かに", "えび", "のり", "もち", "いぬ", "ねこ", "とり", "くま"], ["いえ", "えき", "みせ", "かさ", "くつ", "かぎ", "みず", "あさ", "よる", "いま", "なに", "どこ"], ["あし", "かお", "みみ", "くち", "はら", "ゆび", "くび", "かた", "ひざ", "むね", "ほね", "ほお"], ["はる", "なつ", "あき", "ふゆ", "ひる", "いし", "すな", "いけ", "しま", "たき", "なみ", "くさ"], ["うし", "うま", "さる", "しか", "へび", "かめ", "かも", "はち", "あり", "しお", "こめ", "みそ"], ["いす", "ほん", "はし", "まど", "へや", "ふく", "まち", "みち", "むら", "てら", "にわ", "かべ"], ["はい", "だれ", "いつ", "なぜ", "ここ", "そこ", "あと", "まだ", "もう", "また", "すぐ", "よく"], ["あか", "あお", "しろ", "くろ", "いろ", "あじ", "おと", "こえ", "なか", "そと", "うえ", "した"], ["ひと", "あに", "あね", "ちち", "はは", "まご", "つま", "おに", "ふね", "くに", "なべ", "きり"]], "k": [["パン", "ペン", "バス", "ガス", "メモ", "ビル", "ベル", "ミス", "ハム", "ジム", "ゼロ", "ピザ"], ["ドア", "ガム", "ボス", "ペア", "パパ", "ママ", "ピン", "ビザ", "スパ", "ヨガ", "ツナ", "ゴム"], ["キロ", "メガ", "ギガ", "ナノ", "ミニ", "ラボ", "エコ", "ロゴ", "バグ", "タグ", "ナビ", "デモ"], ["ラテ", "モカ", "ナン", "グミ", "ジン", "ピル", "レジ", "パリ", "タイ", "ドル", "バン", "ダム"], ["ギア", "プロ", "アマ", "ソロ", "ゼミ", "エゴ", "パイ", "ケア", "ハグ", "マグ", "ペソ", "ゲル"]]};
-const wordId = (s,n) => s+"wd:"+WORDS[s][n].name;
+const wlen = L => [...L.words[0][0].replace(WMARK,"")].length;
+const WLEN_NAME = {1:"אות אחת", 2:"צמדים", 3:"שלשות"};
+const WLEN_HEAD = {1:"אות אחת · מילים קצרצרות", 2:"צמדים · מילים של שתי אותיות", 3:"שלשות · מילים של שלוש אותיות"};
+const wordId = (s,n) => { const L = WORDS[s][n], k = wlen(L); return s + (k===2 ? "wd:" : "wd"+k+":") + L.name; };
+const wordLabel = (s,n) => { const L = WORDS[s][n], k = wlen(L), idx = WORDS[s].filter((x,i)=>i<=n && wlen(x)===k).length; return `${WLEN_NAME[k]} ${idx} · ${L.name}`; };
 const WCAT = {};
 for (const s in WORDS) WORDS[s].forEach((L,n)=>L.words.forEach(([w])=>WCAT[w]=[s,n]));
 (function migrateWords(){
@@ -842,7 +877,7 @@ for (const s in WORDS) WORDS[s].forEach((L,n)=>L.words.forEach(([w])=>WCAT[w]=[s
 const learnedWords = s => (WORDS[s]||[]).flatMap((L,n)=> S.learned[wordId(s,n)] ? L.words.map(x=>x[0]) : []);
 const WINFO = {};
 for (const s in WORDS) WORDS[s].forEach(L=>L.words.forEach(([w,r,he])=>WINFO[w]={r,he}));
-const isWordOpen = (s,n) => S.set.unlock || !!S.learned[wordId(s,n)] || WORDS[s][n].words.every(([w])=>[...w].every(c=>learnedChars(s).includes(c)));
+const isWordOpen = (s,n) => S.set.unlock || !!S.learned[wordId(s,n)] || WORDS[s][n].words.every(([w])=>[...w.replace(WMARK,"")].every(c=>learnedChars(s).includes(c)));
 function startWords(s, n) {
   const ws = WORDS[s][n].words.map(x=>x[0]);
   const q = [];
@@ -898,23 +933,25 @@ function WQuiz(it) {
   show(el);
 }
 function WordDone(pct) {
-  const s = SES.s, n = SES.words, nx = n+1 < WORDS[s].length && isWordOpen(s, n+1);
+  const s = SES.s, n = SES.words;
+  const nn = WORDS[s].findIndex((L,i)=>i>n && wlen(L)===wlen(WORDS[s][n]));
+  const nx = nn > -1 && isWordOpen(s, nn);
   const el = h(`<section class="screen done sec sec-${SES.s}">
     <div class="stage">
-      <h2>צמדים ${n+1} הושלם</h2>
+      <h2>${wordLabel(s,n)} הושלם</h2>
       <div class="score">${pct}%</div>
       <div class="small-roma" style="font-size:16px">דיוק בניסיון הראשון</div>
       <div class="chips">${WORDS[s][n].words.map(([w])=>`<span class="chip w kana">${w}</span>`).join("")}</div>
     </div>
     <div class="actions">
-      ${nx ? `<button class="btn blue" data-a="next">לצמדים ${n+2}</button>` : ""}
+      ${nx ? `<button class="btn blue" data-a="next">לשיעור הבא: ${WORDS[s][nn].name}</button>` : ""}
       <button class="btn ghost" data-a="again">עוד סיבוב</button>
       <button class="btn ghost" data-a="list">חזרה לרשימה</button>
     </div>
   </section>`);
   el.querySelector('[data-a="list"]').onclick = ()=>List(s);
   el.querySelector('[data-a="again"]').onclick = ()=>startWords(s, n);
-  el.querySelector('[data-a="next"]')?.addEventListener("click", ()=>startWords(s, n+1));
+  el.querySelector('[data-a="next"]')?.addEventListener("click", ()=>startWords(s, nn));
   show(el);
 }
 function startMix(s, i) {
@@ -979,7 +1016,7 @@ function itemSection(it) {
   const c = it && it.c;
   const s = (c && (WCAT[c]?.[0] || SCRIPT_OF[c])) || SES.s;
   let label = NAME[s];
-  if (c && WCAT[c]) label += " · צמדים · " + WORDS[s][WCAT[c][1]].name;
+  if (c && WCAT[c]) label += " · " + wordLabel(s, WCAT[c][1]);
   else if (SES.shape != null || it?.t==="cmp") label += " · צורות דומות";
   else if (SES.sim || it?.t==="rule") label += " · דקוטן והנדקוטן";
   else if (s==="s") label = "שלטים ביפן";
@@ -1225,7 +1262,7 @@ Home();
 </script>
 
 <script>
-const APP_VERSION = "2026-12-10.1";
+const APP_VERSION = "2026-12-11.1";
 if ("serviceWorker" in navigator) {
   addEventListener("load", ()=>navigator.serviceWorker.register("sw.js", {updateViaCache:"none"}).then(r=>{ r.update().catch(()=>{}); }).catch(()=>{}));
 }
