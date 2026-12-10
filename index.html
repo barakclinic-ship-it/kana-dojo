@@ -427,15 +427,22 @@ function strength(c) {
   const w = r.w || 0, ok = r.c ?? r.b;          // older records: start from the overall hit rate
   return (ok + 1) / (ok + w + 2);
 }
-const isWeakNow = c => strength(c) < STRONG;
+// a mistake keeps the item on the smart-review list until it is answered right twice in a later session;
+// right answers later in the same lesson don't clear it
+const MISS_FIX = 2;
+const missed = c => !!S.srs[c]?.miss;
+const isWeakNow = c => missed(c) || strength(c) < STRONG;
 const weakNow = s => knownItems(s).filter(isWeakNow);
-const weakest = (s, n) => shuffle(knownItems(s)).sort((a,b)=>strength(a)-strength(b)).slice(0, n);
+const weakest = (s, n) => shuffle(knownItems(s)).sort((a,b)=>(missed(b)-missed(a)) || (strength(a)-strength(b))).slice(0, n);
 function grade(c, ok) {
   const e0 = strength(c);
   const r = S.srs[c] || {b:0, d:0};
   r.b = ok ? Math.min(r.b+1, INTERVALS.length-1) : 0;
   if (!ok) r.w = (r.w||0) + 1; else r.c = (r.c ?? Math.max(0, r.b - 1)) + 1;
   r.e = Math.round((e0 * 0.6 + (ok ? 0.4 : 0)) * 1000) / 1000;
+  if (!SES.id) SES.id = Date.now() + Math.random();
+  if (!ok) { r.miss = SES.id; r.fix = 0; }
+  else if (r.miss && r.miss !== SES.id && ++r.fix >= MISS_FIX) { delete r.miss; delete r.fix; }
   r.d = Date.now() + INTERVALS[r.b];
   S.srs[c] = r; save();
 }
@@ -1262,7 +1269,7 @@ Home();
 </script>
 
 <script>
-const APP_VERSION = "2026-12-11.1";
+const APP_VERSION = "2026-12-11.2";
 if ("serviceWorker" in navigator) {
   addEventListener("load", ()=>navigator.serviceWorker.register("sw.js", {updateViaCache:"none"}).then(r=>{ r.update().catch(()=>{}); }).catch(()=>{}));
 }
